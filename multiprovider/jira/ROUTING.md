@@ -29,7 +29,7 @@ project = PB AND sprint in openSprints() AND status = 10015 AND labels = "agent-
 ```
 
 On selection and immediately before claim, including by explicit key, verify status 10015 (`Tareas por hacer`), an active sprint of board 6 and exactly one supported engine label matching the runner. Apply the existing repository, design and dependency checks. A skipped issue stays in place.
-Claim `En curso` (10016). Keep it there through PR publication, independent review and corrections. When the published Draft PR head passes review and checks, transition to `CODE REVIEW` (10048) and read the status back. The human moves merged work to `Finalizada` (10017). [PB board](https://carina-ai.atlassian.net/jira/software/projects/PB/boards/6)
+Claim `En curso` (10016). Keep it there through PR publication, independent review and corrections. When the published Draft PR head passes review and checks, transition to `CODE REVIEW` (10048) and read the status back. The human moves merged work to `Finalizada` (10017).
 
 ## Recommended current MVP: exactly one routing label
 - `engine-claude`

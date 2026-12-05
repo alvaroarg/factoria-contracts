@@ -1,5 +1,11 @@
 # Factoría agéntica Jira → PR (Claude · Cursor · OpenCode · OpenAI)
 
+> **In English.** An agentic software factory that turns approved Jira stories into reviewed Draft pull requests. A human designs and approves each story. An orchestrator agent picks eligible stories by Jira Rank, checks their dependencies and launches up to three builder agents in parallel, each in its own isolated git worktree or runner. Every Draft PR then goes to an independent, read-only reviewer agent with a fresh context. Requested changes go back to the same builder (at most three correction rounds), and only a PASS on the current PR head moves the story to Human Review. No agent merges, deploys or closes a story: the human stays the architect and the only one who merges.
+>
+> The same contract runs on four interchangeable providers, routed by a single `engine-*` Jira label: **Claude Code** (a daily Routine: Opus orchestrates, Sonnet builds, Opus reviews), **Cursor** (Cloud Agents through a scheduled Automation), **OpenCode** (GitHub Actions with Kimi and DeepSeek models, plus an LLM-free Python selection gate, run watchdog and postflight checks, covered by pytest) and **OpenAI Codex Cloud** (pending its hosted pilot). Stacked PRs let a dependent story start from its parent's open PR, even across providers.
+>
+> The rest of this document is in Spanish.
+
 Este repo guarda los **contratos, agentes y workflows** de la factoría. Lo que hay aquí se copia a cada repo de producto. Aquí no hay código de producto: un humano diseña y aprueba las stories en Jira, y los agentes las implementan, se revisan y dejan un **Draft PR** para revisión humana.
 
 > Estado: Claude v6.1 con routing estricto, Cursor v3 (builders en paralelo en worktrees) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.2 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
@@ -24,7 +30,7 @@ Próximas iniciativas (propuestas): [ROADMAP.md](ROADMAP.md).
 
 ## Cómo funciona
 
-En el [tablero PB](https://carina-ai.atlassian.net/jira/software/projects/PB/boards/6), prepara la tarea en **Tareas por hacer** dentro del sprint activo, con `agent-ready` y una sola etiqueta de motor (`engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai`). El agente comprueba el sprint, el estado y las etiquetas al seleccionarla y de nuevo antes de pasarla a **En curso**. Cuando el Draft PR supera las pruebas y la revisión independiente, la entrega en **CODE REVIEW**. El cierre en **Finalizada** corresponde al equipo.
+En el tablero de sprint del proyecto `PB`, prepara la tarea en **Tareas por hacer** dentro del sprint activo, con `agent-ready` y una sola etiqueta de motor (`engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai`). El agente comprueba el sprint, el estado y las etiquetas al seleccionarla y de nuevo antes de pasarla a **En curso**. Cuando el Draft PR supera las pruebas y la revisión independiente, la entrega en **CODE REVIEW**. El cierre en **Finalizada** corresponde al equipo.
 
 Selecciona el proyecto `PB` en la rutina o automatización. En OpenCode configura `JIRA_PROJECT_KEY=PB` y en OpenAI usa `PROJECT=PB`. Los ejemplos de estados que siguen corresponden a KAN. [Consulta JQL y estados de PB](multiprovider/jira/ROUTING.md#product-board-pb).
 
