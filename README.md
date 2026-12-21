@@ -2,13 +2,13 @@
 
 > **In English.** An agentic software factory that turns approved Jira stories into reviewed Draft pull requests. A human designs and approves each story. An orchestrator agent picks eligible stories by Jira Rank, checks their dependencies and launches up to three builder agents in parallel, each in its own isolated git worktree or runner. Every Draft PR then goes to an independent, read-only reviewer agent with a fresh context. Requested changes go back to the same builder (at most three correction rounds), and only a PASS on the current PR head moves the story to Human Review. No agent merges, deploys or closes a story: the human stays the architect and the only one who merges.
 >
-> The same contract runs on four interchangeable providers, routed by a single `engine-*` Jira label: **Claude Code** (a daily Routine: Opus orchestrates, Sonnet builds, Opus reviews), **Cursor** (Cloud Agents through a scheduled Automation), **OpenCode** (GitHub Actions with Kimi and DeepSeek models, plus an LLM-free Python selection gate, run watchdog and postflight checks, covered by pytest) and **OpenAI Codex Cloud** (pending its hosted pilot). Stacked PRs let a dependent story start from its parent's open PR, even across providers.
+> The same contract runs on four interchangeable providers, routed by a single `engine-*` Jira label: **Claude Code** (a daily Routine: Opus 5.6 `claude-opus-5-6` orchestrates, Sonnet 5.6 `claude-sonnet-5-6` builds, Opus 5.6 reviews), **Cursor** (Cloud Agents through a scheduled Automation; when that Automation uses Claude, it uses Opus 5.6 `claude-opus-5-6` and the subagents inherit it), **OpenCode** (GitHub Actions with Kimi and DeepSeek models, plus an LLM-free Python selection gate, run watchdog and postflight checks, covered by pytest) and **OpenAI Codex Cloud** (pending its hosted pilot). Stacked PRs let a dependent story start from its parent's open PR, even across providers.
 >
 > The rest of this document is in Spanish.
 
 Este repo guarda los **contratos, agentes y workflows** de la factoría. Lo que hay aquí se copia a cada repo de producto. Aquí no hay código de producto: un humano diseña y aprueba las stories en Jira, y los agentes las implementan, se revisan y dejan un **Draft PR** para revisión humana.
 
-> Estado: Claude v6.1 con routing estricto, Cursor v3 (builders en paralelo en worktrees) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.2 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
+> Estado: Claude v6.1 con routing estricto. Orquestador y reviewer: Opus 5.6 (`claude-opus-5-6`). Builder: Sonnet 5.6 (`claude-sonnet-5-6`). Cursor v3 (builders en paralelo en worktrees; si la Automation usa Claude, el modelo es `claude-opus-5-6` y los subagentes heredan) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.2 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
 
 ## Índice
 
@@ -57,9 +57,9 @@ Cada story se asigna a **un solo** provider con una etiqueta de Jira: `engine-cl
 | | **Claude** | **Cursor** | **OpenCode** | **OpenAI** |
 |---|---|---|---| --- |
 | Dónde corre | Claude Code Routine (nube) | Cursor Cloud Agent mediante **una** Automation programada | GitHub Actions (`ubuntu-latest`) | Codex Cloud, entorno publicado del repo |
-| Orquestador | Opus (contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt) | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.2 Astra |
-| Builder | Sonnet (`.claude/agents/feature-builder.md`) | `.cursor/agents/feature-builder.md` (`model: inherit`) | **DeepSeek V4.1 Flash**: `opencode-go/deepseek-v4.1-flash`, **sin límite de pasos** (no tiene clave `steps`) | GPT-6.2 Sol |
-| Reviewer | Opus, solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.2 Astra en una sesión nueva de solo lectura |
+| Orquestador | Opus 5.6 (`claude-opus-5-6`, contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt). Si es Claude: `claude-opus-5-6` | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.2 Astra |
+| Builder | Sonnet 5.6 (`claude-sonnet-5-6`, `.claude/agents/feature-builder.md`) | `.cursor/agents/feature-builder.md` (`model: inherit`) | **DeepSeek V4.1 Flash**: `opencode-go/deepseek-v4.1-flash`, **sin límite de pasos** (no tiene clave `steps`) | GPT-6.2 Sol |
+| Reviewer | Opus 5.6 (`claude-opus-5-6`), solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.2 Astra en una sesión nueva de solo lectura |
 | Stories por run | Hasta 3 por Rank, en paralelo (worktrees) | Hasta 3 por Rank (`BATCH_LIMIT=3`), builders en paralelo en worktrees `/tmp/<KEY>-wt` que crea el orquestador | **Hasta 3** por Rank, en paralelo (matriz de jobs, `max-parallel: 3`, `fail-fast: false`); la selección es sin LLM | Hasta 3 por Rank, un worktree verificado por story |
 | Disparo | Un único trigger *Schedule → Daily* en la UI de Claude Routines | Un único trigger *Schedule* diario en la Automation, escalonado respecto a Claude | `cron: '0 23 * * *'` (UTC), que son las 00:00 Europe/Madrid en invierno (CET), más `workflow_dispatch` manual | Una tarea cloud diaria por repo, sujeta a la prueba alojada |
 | Rondas de corrección | Máximo 3 | Máximo 3, cada una con un reviewer nuevo | Máximo 3 ciclos de corrección y máximo 3 re-revisiones después de la review inicial (4 reviews en total); solo retomando el mismo builder y la misma rama | Máximo 3 en la misma rama y PR |
@@ -171,10 +171,10 @@ Consejos: escribe nombres concretos de módulos y funciones (el builder de OpenC
 ```text
 README.md                     # este documento (no se copia a los repos de producto)
 AGENTS.md                     # plantilla: cada repo de producto rellena el suyo
-.claude/agents/               # Claude v6: feature-builder (Sonnet) + pr-reviewer (Opus)
+.claude/agents/               # Claude v6: feature-builder (Sonnet 5.6) + pr-reviewer (Opus 5.6)
 routines/01-jira-three-parallel.md          # prompt de Routine Claude v6 (sin routing)
-reference/                    # contrato Opus y ejemplos de la puerta de dependencias
-automation/prompts/           # contratos Opus y auditoría diaria
+reference/                    # contrato Opus 5.6 y ejemplos de la puerta de dependencias
+automation/prompts/           # contratos Opus 5.6 y auditoría diaria
 multiprovider/
   README.md                   # visión general multi-provider y orden de activación
   jira/ROUTING.md             # etiquetas engine-* y JQL de ejemplo
@@ -212,7 +212,7 @@ Al repo de producto se copian los archivos del provider **con sus mismas rutas**
 
 1. Copia `.claude/agents/feature-builder.md` y `.claude/agents/pr-reviewer.md` al repo, en la misma ruta, y haz commit y push.
 2. En https://claude.ai/code/routines **edita la Routine que ya existe** (no crees otra) y pega **entero** `multiprovider/claude/01-jira-three-parallel-STRICT-ROUTING.md` en *Instructions*.
-3. Deja Opus como modelo principal, el repo y los conectores de Jira y GitHub. Comprueba que la Routine puede leer los issue links y su estado.
+3. Selecciona Claude Opus 5.6 (`claude-opus-5-6`) como modelo principal de la Routine. Un id de modelo guardado no cambia solo. Deja también el repo y los conectores de Jira y GitHub. Comprueba que la Routine puede leer los issue links y su estado.
 4. Configura **un solo** trigger *Schedule → Daily* y quita los demás. Si quieres exactamente un run al día, no uses *Run now* el mismo día.
 
 ### 2. Cursor (Automation v3)
@@ -225,7 +225,7 @@ Al repo de producto se copian los archivos del provider **con sus mismas rutas**
    - Tests que funcionen en la nube.
 4. Crea **una** Automation `Factory | Cursor | <owner/repo> | daily`:
    - Trigger *Schedule* una vez al día, escalonado respecto a Claude.
-   - Un modelo compatible con subagentes.
+   - Si el modelo es Claude, Claude Opus 5.6 (`claude-opus-5-6`). Si no, un modelo compatible con subagentes. Los subagentes siguen en `model: inherit` y usan ese mismo modelo. No dejes un id de Claude anterior seleccionado.
    - **Pega en el prompt el contrato del orquestador**: la sección «Main orchestrator contract» de [`multiprovider/cursor/01-scheduled-implement.md`](multiprovider/cursor/01-scheduled-implement.md). Va el texto, no un enlace.
    - **Cada vez que cambie ese archivo, vuelve a pegarlo.**
 5. Desactiva o borra la Automation v1 *Draft PR opened* del reviewer, porque competiría con este run. Lo explica [`02-migration-old-reviewer.md`](multiprovider/cursor/02-migration-old-reviewer.md).

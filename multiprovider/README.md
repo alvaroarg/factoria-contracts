@@ -42,7 +42,7 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 
 ## Files outside Cursor
 
-- `claude/01-jira-three-parallel-STRICT-ROUTING.md`: the full existing Claude prompt with multi-provider labels, strict Done gate and Opus-owned AGENTS.md edits.
+- `claude/01-jira-three-parallel-STRICT-ROUTING.md`: the full existing Claude prompt with multi-provider labels, strict Done gate and Opus 5.6 (`claude-opus-5-6`)-owned AGENTS.md edits. Builder is Sonnet 5.6 (`claude-sonnet-5-6`); the reviewer is Opus 5.6 (`claude-opus-5-6`).
 - `contracts/PORTABLE-CONTRACT.md`: source-neutral policy; now supplemented for Cursor's single-automation review cycle.
 - `jira/ROUTING.md`: Jira tagging convention and query templates for all providers.
 - [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.2 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
