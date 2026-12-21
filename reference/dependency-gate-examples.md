@@ -39,4 +39,4 @@ Re-fetch each prerequisite by key. PROJ-102 can start in Human Review only from 
 
 ## AGENTS.md update scope
 
-The parent Opus may edit a **pre-existing** root or nested AGENTS.md in the assigned feature's own worktree when the feature legitimately changes durable repository instructions. Publish in the same feature Draft PR before the independent review. **Sonnet and pr-reviewer remain read-only for instruction files.** The human can reject the documentation change during PR review; no automatic merge occurs.
+The parent Opus 5.6 may edit a **pre-existing** root or nested AGENTS.md in the assigned feature's own worktree when the feature legitimately changes durable repository instructions. Publish in the same feature Draft PR before the independent review. **Sonnet 5.6 and pr-reviewer remain read-only for instruction files.** The human can reject the documentation change during PR review; no automatic merge occurs.

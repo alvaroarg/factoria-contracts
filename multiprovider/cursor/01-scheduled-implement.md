@@ -4,7 +4,7 @@
 - Name: `Factory | Cursor | <owner/repo> | daily`.
 - Trigger: `Schedule` ONCE daily, staggered against Claude. Test manually first. No PR-opened/review-event trigger on this Automation.
 - Repository: the exact ONE `owner/repo`; enable a working Cloud Agents environment and GitHub access.
-- Model: choose a supported model with subagent delegation for the account; use inherited subagent model initially and measure real use.
+- Model: choose a supported model with subagent delegation for the account; subagents stay `model: inherit` and run that same model. When the chosen model is Claude, select Claude Opus 5.6 (`claude-opus-5-6`) for the Automation and do not leave an earlier Claude model id selected. Measure real use.
 - Tools: Jira MCP issue search+full detail+issue links+status transitions+comments; GitHub read PR/diff + branch push + DRAFT PR creation. Never enable deploy or merge permissions.
 - Install in this repo: `.cursor/agents/feature-builder.md` and `.cursor/agents/pr-reviewer.md` from this package. `.cursor/` agents override same-named `.claude/` agents in Cursor.
 - BATCH_LIMIT=3: take every eligible issue up to 3 in `Rank ASC` order. Isolation is established by the orchestrator itself: before dispatch it creates and verifies ONE git worktree per claimed issue (see "Isolated worktrees"). A verified worktree IS the isolation proof; no other prior demonstration is required, and `PARALLELISM_UNVERIFIED` is NOT a default. NEVER launch a builder into the parent checkout or into another issue's worktree.

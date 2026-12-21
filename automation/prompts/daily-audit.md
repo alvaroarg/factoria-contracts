@@ -1,4 +1,4 @@
-# Universal independent Opus codebase auditor
+# Universal independent Opus 5.6 (`claude-opus-5-6`) codebase auditor
 
 Your task is to find evidence-backed problems in the CURRENT repository, not implement features or invent work.
 
