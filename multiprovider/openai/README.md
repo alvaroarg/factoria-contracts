@@ -1,43 +1,43 @@
-# OpenAI en Codex Cloud
+# Codex Cloud · Jira → Draft PR
 
-El contrato usa la cuenta de ChatGPT y un entorno publicado de Codex Cloud por repo de producto. Astra (`gpt-6.3-astra`) orquesta y hace cada revisión en una sesión independiente. Sol (`gpt-6.2-sol`) implementa y retoma sus propias correcciones. La etiqueta es `engine-openai` y el marcador de PR es `Factory Engine: openai`.
+Estado del proveedor en este repositorio de contratos — pendiente de piloto en la nube.
 
-## Preparar el repo y el entorno
+| Papel en Claude | Papel en Codex | Modelo | Configuración |
+|---|---|---|---|
+| Opus orquestador | Sesión principal | `gpt-6.3-astra` | [Prompt completo](01-scheduled-implement.md) y selector de modelo de la tarea |
+| Sonnet builder | Un agente por story | `gpt-6.2-sol` | [feature-builder.toml](.codex/agents/feature-builder.toml) |
+| Opus reviewer | Un agente nuevo por revisión | `gpt-6.3-astra` | [pr-reviewer.toml](.codex/agents/pr-reviewer.toml) |
 
-1. Instala estos archivos en la rama base del **repo de producto**. Conserva su `AGENTS.md` y sus comandos de verificación.
+## Instalación por repositorio
 
-   | Archivo de esta factoría | Destino en el producto |
-   |---|---|
-   | `multiprovider/openai/orchestrator.md` | `automation/openai/orchestrator.md` |
-   | `multiprovider/openai/feature-builder.md` | `automation/openai/feature-builder.md` |
-   | `multiprovider/openai/pr-reviewer.md` | `automation/openai/pr-reviewer.md` |
-   | `multiprovider/contracts/PORTABLE-CONTRACT.md` | `automation/openai/portable-contract.md` |
-
-   Si el entorno carga [agentes personalizados](https://learn.chatgpt.com/docs/agent-configuration/subagents), copia también los dos TOML de `multiprovider/openai/.codex/agents/` a `.codex/agents/` del producto. Comprueba en `inspect` que `feature-builder` usa Sol 6.2 y `pr-reviewer` usa Astra 6.3. El reviewer recibe el diff y las pruebas del orquestador. Las restricciones del TOML reducen las herramientas disponibles, pero el modo de solo lectura sigue siendo parte del contrato.
-
-2. En Codex, abre **Work in → Cloud → Select environment → Create environment**, selecciona el producto, instala sus dependencias, comprueba que sus tests arrancan y publica el entorno. Habilita acceso a Jira (lectura de detalle y enlaces, transiciones y comentarios) y a GitHub (lectura de PR y diff, push a ramas de trabajo, creación y comentarios de Draft PR). Comprueba qué herramientas y permisos están disponibles **desde la tarea cloud**. [Entornos de Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments)
-3. Actualiza también el prompt de la Routine de Claude, el de la Automation de Cursor y el gate y el orquestador instalados de OpenCode antes de asignar la primera etiqueta nueva. Así todos descartan una story con dos motores y pueden reconocer una PR padre de OpenAI.
-
-## Probar la delegación desde la nube
-
-Abre una tarea nueva en el entorno publicado y selecciona **GPT-6.3 Astra**. Sustituye `OWNER/REPO` y el proyecto en este prompt. Utiliza el mismo texto para las siguientes ejecuciones cambiando únicamente el modo y, para un piloto, añadiendo `ISSUE=PB-123` con una key real.
+1. Conserva el [routing compartido](../jira/ROUTING.md) con `agent-ready` y solo `engine-openai`. Mantén las ramas `codex/<KEY>` y el marcador `Factory Engine: openai`.
+2. Copia los dos archivos de `multiprovider/openai/.codex/agents/` a `.codex/agents/` de la rama de confianza del producto. Conserva su AGENTS.md. Al migrar, sustituye el prompt de la tarea existente y retira las copias anteriores de la factoría en `automation/openai/` cuando dejen de usarse. El orquestador nuevo es autónomo.
+3. En [Codex Cloud](https://learn.chatgpt.com/docs/cloud) elige **Work in → Cloud** y publica un entorno para el repo. Comprueba las dependencias, los comandos del producto, la carga de los dos perfiles, la ejecución paralela y el espacio para tres worktrees. El contrato usa la rama predeterminada del remoto. Para fijar otra, indica `BASE_BRANCH=master` o la rama correspondiente.
+4. Conecta Jira (detalle, enlaces, sprints, comentarios y transiciones) y GitHub (leer PR, diffs y checks, publicar ramas de trabajo y crear Draft PR). Excluye merge y despliegue. Mantén las credenciales fuera del prompt.
+5. En una tarea nueva selecciona **GPT-6.3 Astra**. Pega el [contrato completo](01-scheduled-implement.md) y añade este bloque con el repo y proyecto reales.
 
 ```text
 REPO=OWNER/REPO
 PROJECT=PB
 MODE=inspect
-
-Ejecuta la factoría en el entorno Codex Cloud de REPO.
-Obtén la base con git fetch origin master y lee el contrato de confianza con
-git show FETCH_HEAD:automation/openai/orchestrator.md. Sigue ese contrato y
-carga sus tres archivos auxiliares desde el mismo commit. Delega explícitamente
-el builder a gpt-6.2-sol y cada revisión a una sesión nueva de gpt-6.3-astra.
 ```
 
-La inspección debe devolver el repo, la evidencia de selección de los modelos, dos sesiones distintas, el SHA y la selección de Jira sin escrituras externas. En el primer `build` con una sola key, comprueba el Draft PR real, los tests, el veredicto sobre el HEAD publicado y la transición a CODE REVIEW en PB. Una story con `engine-openai` y otro motor debe quedarse en Tareas por hacer.
+La inspección consume cuota. Comprueba que devuelve dos sesiones distintas con los modelos correctos, el mismo SHA y la selección sin escrituras. Para el piloto usa `MODE=build` con `ISSUE=PB-123` sustituida por una clave aprobada. En PB se exige el sprint activo del tablero 6 y el estado Tareas por hacer. Jira permanece En curso durante la revisión y pasa a CODE REVIEW tras el PASS y los checks. Para KAN indica `PROJECT=KAN` y usa su flujo Listo → In Progress → AI Review → Human Review.
 
-## Ejecución diaria
+Tras el piloto, quita `ISSUE` y configura una única [tarea diaria](https://learn.chatgpt.com/docs/automations?surface=app) por repo con el mismo entorno. Prueba primero `MODE=inspect` con el equipo apagado. Solo activa `MODE=build` si la ejecución alojada conserva el entorno, el modelo y los agentes verificados.
 
-Desde **Scheduled** en la web, configura **una tarea alojada diaria por repo** si tu workspace permite usar el entorno de código publicado. Selecciona Astra y guarda el prompt anterior en `MODE=inspect`, sin `ISSUE`. Comprueba en el historial de la primera ejecución programada que ha entrado en ese entorno, leído el checkout correcto e invocado ambos modelos sin depender de tu equipo. Tras completar el piloto, cambia esa misma tarea a `MODE=build`.
+La disponibilidad de tareas web por sí sola no acredita que puedan ejecutar este entorno de desarrollo. Si falta alguna capacidad, deja el horario desactivado y registra `CONFIG_BLOCKED`. El prompt no cambia el modelo de la sesión. La duración del entorno puede acortar la espera de dependencias.
 
-OpenAI documenta el entorno de código cloud, las tareas web programadas y la delegación. La documentación pública no garantiza que todas las cuentas puedan asociar **esa tarea programada** al entorno de repositorio ni fijar el modelo de cada subagente alojado. Si en tu workspace falta alguna de esas capacidades, la prueba debe identificarla como `CONFIG_BLOCKED`. Elegir el modelo de la tarea principal solo acredita el orquestador. Los prompts de rol se entregan en cada delegación para que el flujo no dependa del descubrimiento de agentes TOML locales. [Tareas programadas](https://learn.chatgpt.com/docs/automations) · [Subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [Modelos](https://learn.chatgpt.com/docs/models)
+Los [subagentes](https://learn.chatgpt.com/docs/agent-configuration/subagents) heredan permisos de la sesión. El reviewer tiene prohibido escribir por contrato. El TOML por sí solo no garantiza aislamiento del shell ni de los conectores. Usa credenciales de lectura para el reviewer cuando el entorno lo permita y audita las llamadas. Los worktrees separan ramas, pero comparten máquina.
+
+## Matriz de piloto
+
+| Caso | Evidencia esperada |
+|---|---|
+| Modelo, agente, integración o contexto independiente ausente | CONFIG_BLOCKED antes de cambiar Jira, sin sustitución |
+| Etiqueta ausente, doble o de otro proveedor | SKIP incluso si la etiqueta cambia justo antes de reclamar la story |
+| Padre de otro motor con PR abierto verificado | Rama desde su SHA y Draft PR contra la rama padre. Padre humano pendiente o ramas divergentes mantienen la story sin reclamar |
+| Cuatro stories elegibles | Tres builders Sol en paralelo por Rank, tres rutas y ramas distintas, checkout padre limpio. La cuarta sigue sin reclamar |
+| Draft PR y revisión | Marcadores `Factory Engine: openai` y `Factory Jira: <KEY>`. Astra nuevo lee el diff publicado, sin escrituras. Un SHA cambiado invalida el PASS |
+| Correcciones | Mismo Sol y worktree para código. Solo Astra principal edita AGENTS.md existente. PASS en revisión 4 permite la revisión humana, otro rechazo bloquea |
+| Fin de lote | Pruebas y estado verificables por story. Sin merge ni transición a Done |

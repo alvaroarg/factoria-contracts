@@ -1,14 +1,14 @@
-# Factoría agéntica Jira → PR (Claude · Cursor · OpenCode · OpenAI)
+# Factoría agéntica Jira → PR (Claude · Cursor · OpenCode · OpenAI · Antigravity)
 
 > **In English.** An agentic software factory that turns approved Jira stories into reviewed Draft pull requests. A human designs and approves each story. An orchestrator agent picks eligible stories by Jira Rank, checks their dependencies and launches up to three builder agents in parallel, each in its own isolated git worktree or runner. Every Draft PR then goes to an independent, read-only reviewer agent with a fresh context. Requested changes go back to the same builder (at most three correction rounds), and only a PASS on the current PR head moves the story to Human Review. No agent merges, deploys or closes a story: the human stays the architect and the only one who merges.
 >
-> The same contract runs on four interchangeable providers, routed by a single `engine-*` Jira label: **Claude Code** (a daily Routine: Opus 5.6 `claude-opus-5-6` orchestrates, Sonnet 5.6 `claude-sonnet-5-6` builds, Opus 5.6 reviews), **Cursor** (Cloud Agents through a scheduled Automation; when that Automation uses Claude, it uses Opus 5.6 `claude-opus-5-6` and the subagents inherit it), **OpenCode** (GitHub Actions with Kimi and DeepSeek models, plus an LLM-free Python selection gate, run watchdog and postflight checks, covered by pytest) and **OpenAI Codex Cloud** (pending its hosted pilot). Stacked PRs let a dependent story start from its parent's open PR, even across providers.
+> The same contract runs on five interchangeable providers, routed by a single `engine-*` Jira label: **Claude Code** (a daily Routine: Opus 5.6 `claude-opus-5-6` orchestrates, Sonnet 5.6 `claude-sonnet-5-6` builds, Opus 5.6 reviews), **Cursor** (Cloud Agents through a scheduled Automation; when that Automation uses Claude, it uses Opus 5.6 `claude-opus-5-6` and the subagents inherit it), **OpenCode** (GitHub Actions with Kimi and DeepSeek models, plus an LLM-free Python selection gate, run watchdog and postflight checks, covered by pytest), **OpenAI Codex Cloud** (pending its hosted pilot) and **Antigravity** (a daily Scheduled Automation backed by `.agents/agents/` subagents and parallel orchestrator-verified git worktrees). Stacked PRs let a dependent story start from its parent's open PR, even across providers.
 >
 > The rest of this document is in Spanish.
 
 Este repo guarda los **contratos, agentes y workflows** de la factoría. Lo que hay aquí se copia a cada repo de producto. Aquí no hay código de producto: un humano diseña y aprueba las stories en Jira, y los agentes las implementan, se revisan y dejan un **Draft PR** para revisión humana.
 
-> Estado: Claude v6.1 con routing estricto. Orquestador y reviewer: Opus 5.6 (`claude-opus-5-6`). Builder: Sonnet 5.6 (`claude-sonnet-5-6`). Cursor v3 (builders en paralelo en worktrees; si la Automation usa Claude, el modelo es `claude-opus-5-6` y los subagentes heredan) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.3 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
+> Estado: Claude v6.1 con routing estricto. Orquestador y reviewer: Opus 5.6 (`claude-opus-5-6`). Builder: Sonnet 5.6 (`claude-sonnet-5-6`). Cursor v3 (builders en paralelo en worktrees; si la Automation usa Claude, el modelo es `claude-opus-5-6` y los subagentes heredan), OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash), OpenAI para Codex Cloud (GPT-6.3 Astra y GPT-6.2 Sol, pendiente del piloto alojado) y Antigravity v1 (Scheduled Automation con builders en paralelo en worktrees, paridad con Cursor v3). Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
 
 ## Índice
 
@@ -22,6 +22,7 @@ Este repo guarda los **contratos, agentes y workflows** de la factoría. Lo que 
   - [Cursor](#2-cursor-automation-v3)
   - [OpenCode](#3-opencode-github-actions-v3)
   - [OpenAI](#4-openai-codex-cloud)
+  - [Antigravity](#5-antigravity-scheduled-automation-v1)
 - [Política de AGENTS.md](#política-de-agentsmd)
 - [Troubleshooting](#troubleshooting)
 - [Referencias](#referencias)
@@ -30,7 +31,7 @@ Próximas iniciativas (propuestas): [ROADMAP.md](ROADMAP.md).
 
 ## Cómo funciona
 
-En el tablero de sprint del proyecto `PB`, prepara la tarea en **Tareas por hacer** dentro del sprint activo, con `agent-ready` y una sola etiqueta de motor (`engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai`). El agente comprueba el sprint, el estado y las etiquetas al seleccionarla y de nuevo antes de pasarla a **En curso**. Cuando el Draft PR supera las pruebas y la revisión independiente, la entrega en **CODE REVIEW**. El cierre en **Finalizada** corresponde al equipo.
+En el tablero de sprint del proyecto `PB`, prepara la tarea en **Tareas por hacer** dentro del sprint activo, con `agent-ready` y una sola etiqueta de motor (`engine-claude`, `engine-cursor`, `engine-opencode`, `engine-openai` o `engine-antigravity`). El agente comprueba el sprint, el estado y las etiquetas al seleccionarla y de nuevo antes de pasarla a **En curso**. Cuando el Draft PR supera las pruebas y la revisión independiente, la entrega en **CODE REVIEW**. El cierre en **Finalizada** corresponde al equipo.
 
 Selecciona el proyecto `PB` en la rutina o automatización. En OpenCode configura `JIRA_PROJECT_KEY=PB` y en OpenAI usa `PROJECT=PB`. Los ejemplos de estados que siguen corresponden a KAN. [Consulta JQL y estados de PB](multiprovider/jira/ROUTING.md#product-board-pb).
 
@@ -52,22 +53,22 @@ Jira (Listo + agent-ready + engine-<provider>, blockers finalizados o cubiertos 
 
 ## Providers
 
-Cada story se asigna a **un solo** provider con una etiqueta de Jira: `engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai`. Si una story tiene cero etiquetas, o más de una, **todos** los providers la saltan. El detalle está en [`multiprovider/jira/ROUTING.md`](multiprovider/jira/ROUTING.md).
+Cada story se asigna a **un solo** provider con una etiqueta de Jira: `engine-claude`, `engine-cursor`, `engine-opencode`, `engine-openai` o `engine-antigravity`. Si una story tiene cero etiquetas, o más de una, **todos** los providers la saltan. El detalle está en [`multiprovider/jira/ROUTING.md`](multiprovider/jira/ROUTING.md).
 
-| | **Claude** | **Cursor** | **OpenCode** | **OpenAI** |
-|---|---|---|---| --- |
-| Dónde corre | Claude Code Routine (nube) | Cursor Cloud Agent mediante **una** Automation programada | GitHub Actions (`ubuntu-latest`) | Codex Cloud, entorno publicado del repo |
-| Orquestador | Opus 5.6 (`claude-opus-5-6`, contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt). Si es Claude: `claude-opus-5-6` | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.3 Astra |
-| Builder | Sonnet 5.6 (`claude-sonnet-5-6`, `.claude/agents/feature-builder.md`) | `.cursor/agents/feature-builder.md` (`model: inherit`) | **DeepSeek V4.1 Flash**: `opencode-go/deepseek-v4.1-flash`, **sin límite de pasos** (no tiene clave `steps`) | GPT-6.2 Sol |
-| Reviewer | Opus 5.6 (`claude-opus-5-6`), solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.3 Astra en una sesión nueva de solo lectura |
-| Stories por run | Hasta 3 por Rank, en paralelo (worktrees) | Hasta 3 por Rank (`BATCH_LIMIT=3`), builders en paralelo en worktrees `/tmp/<KEY>-wt` que crea el orquestador | **Hasta 3** por Rank, en paralelo (matriz de jobs, `max-parallel: 3`, `fail-fast: false`); la selección es sin LLM | Hasta 3 por Rank, un worktree verificado por story |
-| Disparo | Un único trigger *Schedule → Daily* en la UI de Claude Routines | Un único trigger *Schedule* diario en la Automation, escalonado respecto a Claude | `cron: '0 23 * * *'` (UTC), que son las 00:00 Europe/Madrid en invierno (CET), más `workflow_dispatch` manual | Una tarea cloud diaria por repo, sujeta a la prueba alojada |
-| Rondas de corrección | Máximo 3 | Máximo 3, cada una con un reviewer nuevo | Máximo 3 ciclos de corrección y máximo 3 re-revisiones después de la review inicial (4 reviews en total); solo retomando el mismo builder y la misma rama | Máximo 3 en la misma rama y PR |
-| Rama | Worktree del builder | `cursor/<KEY>-<slug>` | `agent/<key-en-minúsculas>` | `codex/<KEY>` |
-| Límites | Cuota de la suscripción de Claude | Uso medido de Cloud Agents (requiere un plan con Cloud Agents y Automations) | Cuota de OpenCode Go por modelo. El watchdog para a los 900 s sin editar, a los 20400 s de total (5 h 40 min) o a los 5.000.000 de tokens de entrada informados. El job tiene un timeout de 355 min y un 429 lo para sin reintentar | Acceso del workspace a los dos modelos, delegación y entorno cloud |
+| | **Claude** | **Cursor** | **OpenCode** | **OpenAI** | **Antigravity** |
+|---|---|---|---|---|---|
+| Dónde corre | Claude Code Routine (nube) | Cursor Cloud Agent mediante **una** Automation programada | GitHub Actions (`ubuntu-latest`) | Codex Cloud, entorno publicado del repo | Antigravity Scheduled Automation (Cloud Automation en Antigravity Web o Automation local en Antigravity App con conversación nueva por run) |
+| Orquestador | Opus 5.6 (`claude-opus-5-6`, contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt). Si es Claude: `claude-opus-5-6` | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.3 Astra | Modelo elegido en la Automation, p. ej. Gemini 4 Neon / `pro` (contrato pegado en su prompt) |
+| Builder | Sonnet 5.6 (`claude-sonnet-5-6`, `.claude/agents/feature-builder.md`) | `.cursor/agents/feature-builder.md` (`model: inherit`) | **DeepSeek V4.1 Flash**: `opencode-go/deepseek-v4.1-flash`, **sin límite de pasos** (no tiene clave `steps`) | GPT-6.2 Sol | `.agents/agents/feature-builder.md` (`model: inherit`, `subagent: true`) |
+| Reviewer | Opus 5.6 (`claude-opus-5-6`), solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.3 Astra en una sesión nueva de solo lectura | `.agents/agents/pr-reviewer.md` (`model: inherit`, `subagent: true`, sin `edit_file`/`write_file`) |
+| Stories por run | Hasta 3 por Rank, en paralelo (worktrees) | Hasta 3 por Rank (`BATCH_LIMIT=3`), builders en paralelo en worktrees `/tmp/<KEY>-wt` que crea el orquestador | **Hasta 3** por Rank, en paralelo (matriz de jobs, `max-parallel: 3`, `fail-fast: false`); la selección es sin LLM | Hasta 3 por Rank, un worktree verificado por story | Hasta 3 por Rank (`BATCH_LIMIT=3`), builders en paralelo vía `invoke_subagent` en worktrees `/tmp/<KEY>-wt` que crea el orquestador |
+| Disparo | Un único trigger *Schedule → Daily* en la UI de Claude Routines | Un único trigger *Schedule* diario en la Automation, escalonado respecto a Claude | `cron: '0 23 * * *'` (UTC), que son las 00:00 Europe/Madrid en invierno (CET), más `workflow_dispatch` manual | Una tarea cloud diaria por repo, sujeta a la prueba alojada | Un único trigger *Schedule* diario en la Automation (sin `--reuse-conversation`), escalonado respecto a los demás providers |
+| Rondas de corrección | Máximo 3 | Máximo 3, cada una con un reviewer nuevo | Máximo 3 ciclos de corrección y máximo 3 re-revisiones después de la review inicial (4 reviews en total); solo retomando el mismo builder y la misma rama | Máximo 3 en la misma rama y PR | Máximo 3, retomando el mismo builder por `send_message` (`conversationId`) y con un `pr-reviewer` nuevo en cada ronda |
+| Rama | Worktree del builder | `cursor/<KEY>-<slug>` | `agent/<key-en-minúsculas>` | `codex/<KEY>` | `antigravity/<KEY>-<slug>` |
+| Límites | Cuota de la suscripción de Claude | Uso medido de Cloud Agents (requiere un plan con Cloud Agents y Automations) | Cuota de OpenCode Go por modelo. El watchdog para a los 900 s sin editar, a los 20400 s de total (5 h 40 min) o a los 5.000.000 de tokens de entrada informados. El job tiene un timeout de 355 min y un 429 lo para sin reintentar | Acceso del workspace a los dos modelos, delegación y entorno cloud | Cuota del plan de Antigravity (Google AI Pro/Ultra, Team o PAYG; Cloud Automations requiere plan con Remote Agents) |
 
 Notas:
-- **Cursor v3 (opción B, en paralelo).** En cada selección, el orquestador hace `git fetch origin` y registra el SHA de la base seleccionada para cada story admitida. Para cada story crea `git worktree add /tmp/<KEY>-wt -b cursor/<KEY>-<slug> <BASE_COMMIT>` y la verifica con `worktree list`, `show-toplevel`, la rama y `HEAD == BASE_COMMIT`. **Esa verificación es la prueba de aislamiento.** Lanza los builders a la vez y comprueba que el checkout padre sigue limpio (`git status --porcelain`). Para el reviewer, obtiene el diff con git autenticado (`git fetch origin pull/<N>/head`) y se lo pasa en un fichero `.review/pr-<N>-<HEAD>.diff`.
+- **Cursor v3 y Antigravity v1 (en paralelo en worktrees).** En cada selección, el orquestador hace `git fetch origin` y registra el SHA de la base seleccionada para cada story admitida. Para cada story crea `git worktree add /tmp/<KEY>-wt -b <provider>/<KEY>-<slug> <BASE_COMMIT>` (en Windows, un directorio temporal absoluto fuera del checkout padre) y la verifica con `worktree list`, `show-toplevel`, la rama y `HEAD == BASE_COMMIT`. **Esa verificación es la prueba de aislamiento.** Lanza los builders a la vez y comprueba que el checkout padre sigue limpio (`git status --porcelain`). Para el reviewer, obtiene el diff con git autenticado (`git fetch origin pull/<N>/head`) y se lo pasa en un fichero `.review/pr-<N>-<HEAD>.diff`. En Antigravity, los subagentes se despachan con `invoke_subagent` y las correcciones reanudan el mismo builder con `send_message`.
 - **OpenCode v3.** El job `select` (sin LLM) hace el preflight de modelos y elige hasta 3 stories. `check_config.py` reintenta `opencode models opencode-go` hasta 3 veces, con 60 s entre intentos, y si bloquea nombra todos los modelos que faltan, sin sustituirlos. `jira_gate.py` valida la elegibilidad **sin gastar tokens**. El job `factory` es una matriz (`max-parallel: 3`, `fail-fast: false`): cada story tiene su runner, los mismos topes y un `opencode run` vigilado por `guarded_run.py`. `postflight.py` comprueba que existen el Draft PR, el marcador de review en el HEAD y Jira en Human Review. Si un job falla, el diff del builder se guarda como artefacto `opencode-factory-diff-<KEY>` (`.patch`, 7 días) sin hacer push; las otras stories siguen. Tras `CHANGES_REQUESTED`, cada story admite máximo 3 ciclos de corrección y máximo 3 re-revisiones después de la review inicial (4 reviews en total), retomando el mismo builder y la misma rama.
 - **Cron de OpenCode y horario de verano.** GitHub Actions interpreta el cron en UTC. En verano (CEST), las 00:00 de Madrid serían `'0 22 * * *'`. Conserva un único schedule de OpenCode por repo.
 
@@ -78,12 +79,12 @@ Notas:
 - **Dependencias.** Una tarea humana pendiente bloquea la candidata. Para una tarea de agente de cualquier proveedor, sirve su cierre en Jira o su PR abierta, identificada en el mismo repo. Si hay varias PR padre, una de sus ramas debe contener los commits de todas.
 - **Ramas y revisión.** Una tarea independiente parte de `origin/master`. Si B depende de la PR abierta de A, su proveedor crea una rama y un worktree propios en el SHA publicado de A. La PR de B apunta a la rama de A e indica la key, la PR y el SHA de cada padre. Así se puede revisar primero A y después el diff propio de B.
 - **PRs:** siempre en **Draft**. Jira solo pasa a **Human Review** con un PASS del reviewer independiente en el HEAD actual del PR.
-- **Configuración cero en OpenCode:** no hay variables nuevas obligatorias ni `issue_key` obligatorio, y las stories no se tocan. Si una story no declara `Repository:`, `Repositorio:` o `Repositorio destino:`, se usa el repo del propio workflow, y una story que nombre otro repo se rechaza. El proyecto Jira por defecto es **`KAN`**. Cursor deduce `owner/repo` del entorno de la Automation. Claude y OpenAI exigen que el repo explícito de la story coincida con el del entorno.
+- **Configuración cero en OpenCode:** no hay variables nuevas obligatorias ni `issue_key` obligatorio, y las stories no se tocan. Si una story no declara `Repository:`, `Repositorio:` o `Repositorio destino:`, se usa el repo del propio workflow, y una story que nombre otro repo se rechaza. El proyecto Jira por defecto es **`KAN`**. Cursor y Antigravity deducen `owner/repo` del entorno de la Automation. Claude y OpenAI exigen que el repo explícito de la story coincida con el del entorno.
 - **Una sola ejecución por proveedor y repo.** Las ejecuciones de proveedores distintos pueden coincidir porque cada tarea tiene una única etiqueta de motor. Dentro del mismo proveedor, evita el solapamiento de runs.
 
 ## Jira: cómo funciona y cómo llega la tarea a los builders
 
-Jira es la **fuente de verdad** de la factoría. Ahí está la especificación aprobada, los criterios de aceptación, las dependencias, el repo destino, el Rank, el provider asignado y el estado. Todo sale de los contratos ([Claude](multiprovider/claude/01-jira-three-parallel-STRICT-ROUTING.md), [Cursor](multiprovider/cursor/01-scheduled-implement.md), [portable](multiprovider/contracts/PORTABLE-CONTRACT.md)) y, en OpenCode, de [`jira_gate.py`](multiprovider/opencode/automation/opencode/jira_gate.py), [`guarded_run.py`](multiprovider/opencode/automation/opencode/guarded_run.py) y [`pilot-prompt.md`](multiprovider/opencode/automation/opencode/pilot-prompt.md).
+Jira es la **fuente de verdad** de la factoría. Ahí está la especificación aprobada, los criterios de aceptación, las dependencias, el repo destino, el Rank, el provider asignado y el estado. Todo sale de los contratos ([Claude](multiprovider/claude/01-jira-three-parallel-STRICT-ROUTING.md), [Cursor](multiprovider/cursor/01-scheduled-implement.md), [Antigravity](multiprovider/antigravity/01-scheduled-implement.md), [portable](multiprovider/contracts/PORTABLE-CONTRACT.md)) y, en OpenCode, de [`jira_gate.py`](multiprovider/opencode/automation/opencode/jira_gate.py), [`guarded_run.py`](multiprovider/opencode/automation/opencode/guarded_run.py) y [`pilot-prompt.md`](multiprovider/opencode/automation/opencode/pilot-prompt.md).
 
 ```mermaid
 flowchart LR
@@ -103,9 +104,9 @@ flowchart LR
 | **Proyecto** | `KAN` (en OpenCode: `JIRA_PROJECT_KEY`; si no existe, el prefijo de la key; si tampoco, `KAN`) | Todos |
 | **Resumen** (`summary`) | Título | Todos. OpenCode lo reduce a 120 caracteres en el resultado del gate |
 | **Descripción** | Diseño técnico y funcional aprobado, **criterios de aceptación** y pruebas. No hay un campo propio para los criterios: van en la descripción | Todos. El gate de OpenCode **rechaza** descripciones de menos de 60 caracteres |
-| **Repositorio** | Línea `Repository: owner/repo` (OpenCode también acepta `Repositorio:` y `Repositorio destino:`) o un campo propio (`JIRA_REPOSITORY_FIELD_ID`) | OpenCode: si falta, usa el repo del workflow, y si nombra otro repo, la story se rechaza. Cursor: tiene que coincidir con el `owner/repo` de la Automation. Claude: la coincidencia del repo es obligatoria |
+| **Repositorio** | Línea `Repository: owner/repo` (OpenCode también acepta `Repositorio:` y `Repositorio destino:`) o un campo propio (`JIRA_REPOSITORY_FIELD_ID`) | OpenCode: si falta, usa el repo del workflow, y si nombra otro repo, la story se rechaza. Cursor y Antigravity: tiene que coincidir con el `owner/repo` de la Automation. Claude y OpenAI: la coincidencia del repo es obligatoria |
 | **Dependencias** | *Linked issues* `is blocked by` / `depends on`, una sección `Dependencies:` / `Dependencias:` en la descripción, frases como «blocked by», «depende de» o «bloqueado por», o un campo propio (`JIRA_DEPENDENCIES_FIELD_ID`) | Todos usan la unión de todas las fuentes. La dirección del enlace importa: lo que la story *bloquea* no es un prerequisito. Si el sentido es ambiguo, la story se salta |
-| **Routing (etiquetas)** | `agent-ready` + **una sola** de `engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai` | Cada provider solo coge la suya. Si hay cero o varias etiquetas engine, la saltan todos |
+| **Routing (etiquetas)** | `agent-ready` + **una sola** de `engine-claude`, `engine-cursor`, `engine-opencode`, `engine-openai` o `engine-antigravity` | Cada provider solo coge la suya. Si hay cero o varias etiquetas engine, la saltan todos |
 | **Estado** | `status.name` | Solo cuenta Listo/Ready para elegir y Finalizada/Done para el cierre de un blocker; una tarea de agente puede aportar una PR padre abierta |
 
 ### Estados y quién los mueve
@@ -127,23 +128,23 @@ flowchart LR
 
 El máximo es de **tres tareas distintas por proveedor y run**. Cada proveedor arranca las elegibles por Rank. Si solo quedan dependencias de agente pendientes de publicación, consulta Jira y GitHub cada **10 minutos** durante una ventana compartida de **5 h 40 min**. Una PR padre verificada permite lanzar la hija mientras ambas siguen abiertas, incluso entre proveedores. Una dependencia humana pendiente deja la candidata en Listo.
 
-- **Claude, Cursor y OpenAI:** el orquestador busca en Jira las stories en Listo + `agent-ready` ordenadas por `Rank ASC`. Lee el **detalle completo** de cada una (la JQL solo sirve como primer filtro) y toma las **3 primeras elegibles** (`BATCH_LIMIT=3`), siguiendo hacia abajo si se salta alguna. Comprueba los blockers dos veces: al elegir y justo antes de pasar a In Progress.
+- **Claude, Cursor, OpenAI y Antigravity:** el orquestador busca en Jira las stories en Listo + `agent-ready` ordenadas por `Rank ASC`. Lee el **detalle completo** de cada una (la JQL solo sirve como primer filtro) y toma las **3 primeras elegibles** (`BATCH_LIMIT=3`), siguiendo hacia abajo si se salta alguna. Comprueba los blockers dos veces: al elegir y justo antes de pasar a In Progress.
 - **OpenCode:** si `issue_key` está vacío, el **job `select` sin LLM** elige **hasta 3** stories (`max_issues` 1–3, por defecto 3). Lanza por REST la JQL `project = "KAN" AND labels = "agent-ready" AND labels = "engine-opencode" AND statusCategory != Done ORDER BY Rank ASC`, sin filtrar el estado en la JQL, y valida candidata a candidata leyendo `summary`, `status`, `labels`, `description` e `issuelinks` (más los campos propios, si los hay). Se queda con las que pasan, por Rank, siempre que estén en Listo/Ready, lleven solo `engine-opencode`, tengan los blockers finalizados o cubiertos por una PR padre/Done y no exista ya la rama `agent/<key>` ni un PR abierto. Con `issue_key` solo entra esa story. Si al terminar la selección ninguna ha pasado, el resultado es `NO_WORK` y el run acaba en verde. `inspect` y las comprobaciones de una key explícita son inmediatas. El job `factory` recomprueba esa story y el orquestador vuelve a comprobarlo todo por MCP.
 
 ### Inyección: qué recibe cada agente
 
-| | **Claude** | **Cursor** | **OpenCode** | **OpenAI** |
-|---|---|---|---| --- |
-| Cómo lee Jira el orquestador | Jira/Atlassian MCP de la Routine | Jira MCP del entorno del Cloud Agent | El runner, por REST (`jira_gate.py`). El orquestador Kimi, por MCP `mcp-atlassian` | Conexión Jira disponible en el entorno cloud |
-| Prompt del orquestador | El contrato pegado en la Routine | El contrato pegado en la Automation | `pilot-prompt.md`, donde `guarded_run.py` sustituye `__ISSUE_KEY__` y `__GITHUB_REPOSITORY__`, más el contrato `factory-orchestrator.md` | `automation/openai/orchestrator.md` de la base verificada |
-| **Brief al builder** | Key + URL de Jira, spec aprobada **congelada** y completa, criterios de aceptación, `owner/repo`, rama base, commit base y registro `DEPENDENCY_GATE` (`VERIFIED_ALL_DONE` / `VERIFIED_NO_BLOCKERS` / `VERIFIED_STACK`). Sin ese registro, el builder devuelve BLOCKED | Spec completa + URL, criterios, repo, `BASE_COMMIT`, rama `cursor/<KEY>-<slug>`, **ruta absoluta del worktree** `/tmp/<KEY>-wt` y las instrucciones aplicables (AGENTS.md) | Key, spec aprobada relevante, criterios, rama `agent/<key>` (creada por el runner desde la base verificada) y ubicación de los AGENTS.md. La orden es buscar acotado y editar en 10 pasos o menos | Diseño congelado, criterios, URL, gate, rama, SHA y ruta absoluta |
-| Aislamiento del builder | Worktree propio (`isolation: worktree`) | Worktree creado y verificado por el orquestador | Checkout del runner en la rama de la story (hasta 3 jobs en paralelo, uno por story) | Worktree propio creado y verificado por Astra |
-| **Lo que recibe el reviewer** | El diff real del PR publicado, la spec de Jira y las convenciones del repo, incluidos los cambios en AGENTS.md | URL y número del PR, `BASE_COMMIT`, `HEAD_COMMIT`, **fichero `.review/pr-<N>-<HEAD>.diff`** obtenido con git autenticado, la ruta del worktree, el diseño original, la evidencia de tests y CI, y los cambios en AGENTS.md | Spec + URL de la issue y URL y HEAD del PR publicado. Lee el diff con `gh pr diff` / `gh pr view` y Jira con `jira_get_issue` / `jira_search`, todo en solo lectura | Spec original, URL, base y HEAD, diff publicado y evidencia de checks |
-| **Lo que vuelve a GitHub y a Jira** | Draft PR con la URL de Jira, el mapeo de criterios, los tests, AGENTS.md y los riesgos. Informe factual en Jira y transición a Human Review | Draft PR con `Factory Engine: cursor` y `Factory Jira: <KEY>`, la URL de Jira, el mapeo de criterios y los tests. Informe en Jira (key, repo, rama, PR, tests, veredicto y HEAD, AGENTS.md, rondas) y transición | Draft PR con `Factory Engine: opencode` y `Factory Jira: <KEY>`. Al pasar a AI Review se apuntan el enlace y el HEAD. Comentario en el PR con `Factory Review: PASS` / `Factory Review Head: <sha>` / `Factory Reviewer: pr-reviewer` y paso a Human Review. `postflight.py` comprueba el PR, el marcador y el estado | Draft PR con `Factory Engine: openai`, key, veredicto y SHA. Jira a Human Review tras PASS |
+| | **Claude** | **Cursor** | **OpenCode** | **OpenAI** | **Antigravity** |
+|---|---|---|---|---|---|
+| Cómo lee Jira el orquestador | Jira/Atlassian MCP de la Routine | Jira MCP del entorno del Cloud Agent | El runner, por REST (`jira_gate.py`). El orquestador Kimi, por MCP `mcp-atlassian` | Conexión Jira disponible en el entorno cloud | Jira MCP configurado en Antigravity (Remote Agent o App) |
+| Prompt del orquestador | El contrato pegado en la Routine | El contrato pegado en la Automation | `pilot-prompt.md`, donde `guarded_run.py` sustituye `__ISSUE_KEY__` y `__GITHUB_REPOSITORY__`, más el contrato `factory-orchestrator.md` | [Contrato en la tarea de Cloud](multiprovider/openai/01-scheduled-implement.md) | El contrato pegado en la Scheduled Automation |
+| **Brief al builder** | Key + URL de Jira, spec aprobada **congelada** y completa, criterios de aceptación, `owner/repo`, rama base, commit base y registro `DEPENDENCY_GATE` (`VERIFIED_ALL_DONE` / `VERIFIED_NO_BLOCKERS` / `VERIFIED_STACK`). Sin ese registro, el builder devuelve BLOCKED | Spec completa + URL, criterios, repo, `BASE_COMMIT`, rama `cursor/<KEY>-<slug>`, **ruta absoluta del worktree** `/tmp/<KEY>-wt` y las instrucciones aplicables (AGENTS.md) | Key, spec aprobada relevante, criterios, rama `agent/<key>` (creada por el runner desde la base verificada) y ubicación de los AGENTS.md. La orden es buscar acotado y editar en 10 pasos o menos | Diseño congelado, criterios, URL, gate, rama, SHA y ruta absoluta | Spec completa + URL, criterios, repo, `BASE_COMMIT`, rama `antigravity/<KEY>-<slug>`, **ruta absoluta del worktree** `/tmp/<KEY>-wt` y las instrucciones aplicables (`AGENTS.md`, `GEMINI.md`) |
+| Aislamiento del builder | Worktree propio (`isolation: worktree`) | Worktree creado y verificado por el orquestador | Checkout del runner en la rama de la story (hasta 3 jobs en paralelo, uno por story) | Worktree propio creado y verificado por Astra | Worktree creado y verificado por el orquestador; subagente `feature-builder` vía `invoke_subagent` |
+| **Lo que recibe el reviewer** | El diff real del PR publicado, la spec de Jira y las convenciones del repo, incluidos los cambios en AGENTS.md | URL y número del PR, `BASE_COMMIT`, `HEAD_COMMIT`, **fichero `.review/pr-<N>-<HEAD>.diff`** obtenido con git autenticado, la ruta del worktree, el diseño original, la evidencia de tests y CI, y los cambios en AGENTS.md | Spec + URL de la issue y URL y HEAD del PR publicado. Lee el diff con `gh pr diff` / `gh pr view` y Jira con `jira_get_issue` / `jira_search`, todo en solo lectura | Spec original, URL, base y HEAD, diff publicado y evidencia de checks | URL y número del PR, `BASE_COMMIT`, `HEAD_COMMIT`, **fichero `.review/pr-<N>-<HEAD>.diff`** obtenido con git autenticado, la ruta del worktree, el diseño original, la evidencia de tests y CI, y los cambios en `AGENTS.md` |
+| **Lo que vuelve a GitHub y a Jira** | Draft PR con la URL de Jira, el mapeo de criterios, los tests, AGENTS.md y los riesgos. Informe factual en Jira y transición a Human Review | Draft PR con `Factory Engine: cursor` y `Factory Jira: <KEY>`, la URL de Jira, el mapeo de criterios y los tests. Informe en Jira (key, repo, rama, PR, tests, veredicto y HEAD, AGENTS.md, rondas) y transición | Draft PR con `Factory Engine: opencode` y `Factory Jira: <KEY>`. Al pasar a AI Review se apuntan el enlace y el HEAD. Comentario en el PR con `Factory Review: PASS` / `Factory Review Head: <sha>` / `Factory Reviewer: pr-reviewer` y paso a Human Review. `postflight.py` comprueba el PR, el marcador y el estado | Draft PR con `Factory Engine: openai`, key, veredicto y SHA. Jira a Human Review tras PASS | Draft PR con `Factory Engine: antigravity` y `Factory Jira: <KEY>`, la URL de Jira, el mapeo de criterios y los tests. Informe en Jira (key, repo, rama, PR, tests, veredicto y HEAD, `AGENTS.md`, rondas) y transición |
 
 ### Ejemplo de story bien formada
 
-Etiquetas: `agent-ready`, `engine-opencode` (o `engine-claude` / `engine-cursor` / `engine-openai`). Estado: **Listo**. Si depende de otra story, añade también el enlace *is blocked by* en *Linked issues*. La plantilla sigue la de [`multiprovider/jira/ROUTING.md`](multiprovider/jira/ROUTING.md); la tarea es solo un ejemplo.
+Etiquetas: `agent-ready`, `engine-opencode` (o `engine-claude` / `engine-cursor` / `engine-openai` / `engine-antigravity`). Estado: **Listo**. Si depende de otra story, añade también el enlace *is blocked by* en *Linked issues*. La plantilla sigue la de [`multiprovider/jira/ROUTING.md`](multiprovider/jira/ROUTING.md); la tarea es solo un ejemplo.
 
 ```text
 Resumen: Añadir el campo «Código» como fallback del identificador de licitación
@@ -186,6 +187,11 @@ multiprovider/
     .cursor/agents/pr-reviewer.md
     01-scheduled-implement.md # contrato del orquestador (se pega en la Automation)
     02-migration-old-reviewer.md, 02-pr-review.md (v1, superado), TEST-MATRIX.md
+  antigravity/
+    .agents/agents/feature-builder.md
+    .agents/agents/pr-reviewer.md
+    01-scheduled-implement.md # contrato del orquestador (se pega en la Scheduled Automation)
+    TEST-MATRIX.md
   opencode/                   # refleja la raíz de un repo de producto
     opencode.json
     .opencode/agents/{factory-orchestrator,feature-builder,pr-reviewer}.md
@@ -203,7 +209,7 @@ Al repo de producto se copian los archivos del provider **con sus mismas rutas**
 
 ### 0. Jira (una vez, común a todos)
 
-1. Selecciona **PB** para el flujo de sprint activo o **KAN** para el flujo Listo. En ambos proyectos, cada story lista lleva `agent-ready` y **una** etiqueta `engine-claude`, `engine-cursor`, `engine-opencode` o `engine-openai`.
+1. Selecciona **PB** para el flujo de sprint activo o **KAN** para el flujo Listo. En ambos proyectos, cada story lista lleva `agent-ready` y **una** etiqueta `engine-claude`, `engine-cursor`, `engine-opencode`, `engine-openai` o `engine-antigravity`.
 2. Las dependencias van en *Linked issues → is blocked by / depends on*.
 3. Plantilla de la story y JQL de ejemplo: [`multiprovider/jira/ROUTING.md`](multiprovider/jira/ROUTING.md).
 4. En KAN, las transiciones In Progress, AI Review, Human Review y Blocked tienen que existir para el orquestador. Finalizada la pone el humano después del merge.
@@ -279,12 +285,28 @@ Para migrar desde paquetes anteriores, mira [`MIGRACION.md`](multiprovider/openc
 
 ### 4. OpenAI (Codex Cloud)
 
-Instala el contrato común y los tres prompts en el repo de producto, publica su entorno en Codex Cloud y selecciona Astra como orquestador. La guía incluye el prompt de arranque, la prueba de delegación con `MODE=inspect`, el piloto de una story y la comprobación de la tarea diaria con el equipo apagado. [Instalación de OpenAI](multiprovider/openai/README.md)
+Instala los dos TOML en `.codex/agents/` del producto y pega el contrato de orquestación en la tarea de Codex Cloud con Astra 6.3. La guía incluye el prompt de arranque, la prueba de delegación con `MODE=inspect`, el piloto de una story y la comprobación de la tarea diaria con el equipo apagado. [Instalación de OpenAI](multiprovider/openai/README.md)
+
+### 5. Antigravity (Scheduled Automation v1)
+
+1. **Entorno y plan:** comprueba que cuentas con acceso a **Antigravity Cloud Automations** (Remote Agents en Antigravity Web, disponible en Google AI Pro/Ultra o planes de Workspace habilitados) o a **Scheduled Automations locales** en la Antigravity App (requiere equipo encendido).
+2. Copia `multiprovider/antigravity/.agents/agents/feature-builder.md` y `pr-reviewer.md` a `.agents/agents/` del repo de producto. También puedes copiar `multiprovider/contracts/PORTABLE-CONTRACT.md` a `contracts/`. Haz commit y push a la rama por defecto. **No** instales un agente orquestador en el repo.
+3. Configura el entorno de Antigravity para **ese** repo con:
+   - Jira MCP con búsqueda, detalle completo, issue links, transiciones y comentarios.
+   - GitHub (git autenticado + `gh` CLI o GitHub MCP) con lectura de diffs, push de ramas y creación de Draft PR. Nunca le des permiso de merge ni de deploy.
+   - Tests ejecutables en el entorno (remoto o local).
+4. Crea **una** Scheduled Automation `Factory | Antigravity | <owner/repo> | daily` (en la pestaña *Automations* o con `/automation`):
+   - Trigger *Schedule* una vez al día, escalonado respecto a los demás providers.
+   - Conversación nueva en cada ejecución (`agentapi new-conversation` sin `--reuse-conversation` si es local; en Cloud Automations siempre arranca conversación nueva).
+   - Un modelo de razonamiento compatible con subagentes (p. ej. Gemini 4 Neon / `pro`).
+   - **Pega en el prompt el contrato del orquestador**: la sección «Main orchestrator contract» de [`multiprovider/antigravity/01-scheduled-implement.md`](multiprovider/antigravity/01-scheduled-implement.md). Va el texto, no un enlace.
+   - **Cada vez que cambie ese archivo, vuelve a pegarlo.**
+5. Haz una prueba manual con **una** story `engine-antigravity` antes de activar el schedule y sigue [`TEST-MATRIX.md`](multiprovider/antigravity/TEST-MATRIX.md). En el log tienen que aparecer las verificaciones de cada worktree, el checkout padre limpio y `CONCURRENCY: PARALLEL` con el número real de stories.
 
 ## Política de AGENTS.md
 
-- Solo el **orquestador** (incluido Astra en OpenAI) puede editar un `AGENTS.md` **existente**. Lo hace en la rama o worktree de **esa** story, con cambios mínimos y basados en lo implementado, y el cambio va en el **mismo** Draft PR. El builder de OpenCode tampoco puede editarlo.
-- Los builders y reviewers nunca editan `AGENTS.md`, `CLAUDE.md`, `.claude/`, `.cursor/`, `.opencode/`, `.github/` ni secrets.
+- Solo el **orquestador** (Opus en Claude, Astra en OpenAI, o el orquestador de Cursor/Antigravity) puede editar un `AGENTS.md` **existente**. Lo hace en la rama o worktree de **esa** story, con cambios mínimos y basados en lo implementado, y el cambio va en el **mismo** Draft PR. El builder de OpenCode tampoco puede editarlo.
+- Los builders y reviewers nunca editan `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/`, `.codex/`, `.claude/`, `.cursor/`, `.opencode/`, `.github/` ni secrets.
 - Una convención razonable pero no aprobada se deja como `PROPOSED` en un comentario. Si no hay nada que cambiar, `NONE` sin comentarios.
 
 ## Troubleshooting
@@ -296,8 +318,8 @@ Instala el contrato común y los tres prompts en el repo de producto, publica su
 | `CONFIG_BLOCKED` (OpenCode) | Falta un agente o su modelo no coincide, tras 3 intentos (60 s) los IDs siguen sin aparecer en `opencode models opencode-go` (el error nombra todos los que faltan y no sustituye ninguno), falta `OPENCODE_GO_API_KEY`, `ENABLE_OPENCODE_FACTORY_PILOT=false`, o no existe `origin/master`. |
 | `BLOCKED_NO_PROGRESS_TIMEBOUND` / `BLOCKED_QUOTA_429` | 900 s sin editar o cuota agotada. No hay reintento de esa story. Revisa la cuota en la consola Go. El diff parcial está en el artefacto `opencode-factory-diff-<KEY>`. Las otras stories de la matriz siguen. |
 | `POSTFLIGHT_BLOCKED` | No se creó el Draft PR, o el PASS no corresponde al HEAD actual. Jira no pasa a Human Review. |
-| El reviewer de Cursor devuelve 404 o no ve el diff | En repos privados, el orquestador tiene que pasarle el diff autenticado (`git fetch origin pull/<N>/head`) en `.review/`. Vuelve a pegar el contrato v3 en la Automation. |
-| Cursor marca una story `CONFIG_BLOCKED` o `BLOCKED` por worktree | Falló `git worktree add` o su verificación, o un builder escribió en el checkout padre. Las demás stories siguen. |
+| El reviewer de Cursor o Antigravity devuelve 404 o no ve el diff | En repos privados, el orquestador tiene que pasarle el diff autenticado (`git fetch origin pull/<N>/head`) en `.review/`. Vuelve a pegar el contrato actual en la Automation. |
+| Cursor o Antigravity marca una story `CONFIG_BLOCKED` o `BLOCKED` por worktree | Falló `git worktree add` o su verificación, o un builder escribió en el checkout padre. Las demás stories siguen. |
 | La PR padre se ha cerrado y su tarea continúa en Human Review | El humano puede confirmar el merge y mover la tarea padre a Finalizada para que la hija parta de `origin/master`. |
 | El run falla al crear el Draft PR: `GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)` | Falta el permiso del repo. Ve a **Settings → Actions → General → Workflow permissions**, marca «Allow GitHub Actions to create and approve pull requests» y pulsa **Save** (paso 3 de OpenCode). La rama ya está en el remoto: comprueba que no haya quedado un PR a medias y relanza. Si la rama existente hace que el gate bloquee la story, bórrala o publica el PR a mano. |
 | Los PR creados por OpenCode no lanzan CI | Un PR abierto con el `GITHUB_TOKEN` de Actions puede no disparar otros workflows. No des el CI por aprobado sin checks reales. |
@@ -307,4 +329,5 @@ Instala el contrato común y los tres prompts en el repo de producto, publica su
 - Claude Routines: https://code.claude.com/docs/en/routines
 - Cursor: [Subagents](https://cursor.com/docs/subagents) · [Cloud Agents](https://cursor.com/docs/cloud-agent) · [Automations](https://cursor.com/docs/cloud-agent/automations) · [Jira](https://cursor.com/docs/integrations/jira)
 - OpenCode: [Agents](https://opencode.ai/docs/agents/) · [CLI](https://opencode.ai/docs/cli/) · [Go](https://opencode.ai/docs/go/) · [GitHub](https://opencode.ai/docs/github/)
+- Antigravity: [Docs](https://antigravity.google/docs/getting-started) · [Skills & Customizations](https://antigravity.google/docs/skills) · [Sidecars & Automations](https://antigravity.google/docs/sidecars) · [MCP](https://antigravity.google/docs/mcp)
 - Modelo de enlaces de Jira: https://developer.atlassian.com/cloud/jira/platform/issue-linking-model/

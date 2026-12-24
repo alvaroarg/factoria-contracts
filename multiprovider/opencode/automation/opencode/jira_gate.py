@@ -70,7 +70,7 @@ PB_IN_PROGRESS = "10016"
 PB_REVIEW = "10048"
 PB_DONE = "10017"
 PB_SPRINT_FIELD = "customfield_10020"
-ENGINES = {"engine-claude", "engine-cursor", "engine-opencode", "engine-openai"}
+ENGINES = {"engine-claude", "engine-cursor", "engine-opencode", "engine-openai", "engine-antigravity"}
 WAIT_SECONDS = 340 * 60
 POLL_SECONDS = 10 * 60
 
