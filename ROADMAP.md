@@ -18,7 +18,7 @@
 
 **Objetivo.** Tener un cuarto proveedor junto a Claude, Cursor y OpenCode, con las mismas reglas comunes y el mismo [contrato portable](multiprovider/contracts/PORTABLE-CONTRACT.md). Así hay más capacidad y menos dependencia de un solo vendor, y se pueden comparar coste y calidad por story.
 
-**Implementado en este repo.** Paquete para Codex Cloud, etiqueta `engine-openai`, marcador `Factory Engine: openai` y routing compartido. GPT-6.2 Astra orquesta hasta tres stories y revisa cada PR en un contexto independiente. GPT-6.2 Sol implementa y corrige en el mismo worktree. [Guía de instalación](multiprovider/openai/README.md)
+**Implementado en este repo.** Paquete para Codex Cloud, etiqueta `engine-openai`, marcador `Factory Engine: openai` y routing compartido. GPT-6.3 Astra orquesta hasta tres stories y revisa cada PR en un contexto independiente. GPT-6.2 Sol implementa y corrige en el mismo worktree. [Guía de instalación](multiprovider/openai/README.md)
 
 **Pendiente de validación en un repo de producto.** Comprobar que una tarea diaria alojada usa el entorno publicado y los modelos seleccionados, y completar un piloto desde Jira hasta un Draft PR revisado en su HEAD actual.
 

@@ -8,7 +8,7 @@ CONTRACTS = {
     "claude": "claude/01-jira-three-parallel-STRICT-ROUTING.md",
     "cursor": "cursor/01-scheduled-implement.md",
     "opencode": "opencode/.opencode/agents/factory-orchestrator.md",
-    "openai": "openai/orchestrator.md",
+    "openai": "openai/01-scheduled-implement.md",
     "antigravity": "antigravity/01-scheduled-implement.md",
 }
 

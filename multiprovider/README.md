@@ -20,6 +20,9 @@ product-repo/
   .claude/agents/
     feature-builder.md              # keep Claude v6
     pr-reviewer.md                  # keep Claude v6
+  .codex/agents/
+    feature-builder.toml
+    pr-reviewer.toml
   .cursor/agents/
     feature-builder.md              # v2 Cursor contract
     pr-reviewer.md                  # v2 Cursor contract
@@ -48,7 +51,7 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 - `claude/01-jira-three-parallel-STRICT-ROUTING.md`: the full existing Claude prompt with multi-provider labels, strict Done gate and Opus 5.6 (`claude-opus-5-6`)-owned AGENTS.md edits. Builder is Sonnet 5.6 (`claude-sonnet-5-6`); the reviewer is Opus 5.6 (`claude-opus-5-6`).
 - `contracts/PORTABLE-CONTRACT.md`: source-neutral policy; now supplemented for Cursor's single-automation review cycle.
 - `jira/ROUTING.md`: Jira tagging convention and query templates for all providers.
-- [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.2 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
+- [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.3 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
 - `antigravity/`: Antigravity Scheduled Automation setup following the same architecture as Cursor v3/Claude: ONE daily Scheduled Automation (orchestrator prompt in `antigravity/01-scheduled-implement.md`, never committed as a repo orchestrator agent) backed by two committed custom subagents in `.agents/agents/{feature-builder,pr-reviewer}.md`, parallel orchestrator-created and verified git worktrees (`BATCH_LIMIT=3`), `invoke_subagent` / `send_message` resume on `CHANGES_REQUESTED`, and `antigravity/TEST-MATRIX.md`.
 - `opencode/`: OpenCode Go CLI/GitHub Actions setup. `opencode-factory.yml` selects up to 3 `engine-opencode` stories per run and executes them in parallel, daily at 00:00 Europe/Madrid in winter (`cron: '0 23 * * *'`; summer/CEST would be `'0 22 * * *'`).
 

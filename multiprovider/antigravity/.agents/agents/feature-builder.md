@@ -34,7 +34,7 @@ You implement exactly ONE human-approved Jira issue. You are NOT the solution ar
 ## Implementation
 - Follow the approved design exactly. Make the minimum scoped source/test changes, including tests needed for acceptance criteria.
 - Read and obey actual project instructions. Run practical verification, reporting exact commands and outcomes; never invent successes.
-- Implement ordinary application source and test files only. Do NOT edit `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/`, `.cursor/agents`, `.claude/agents`, `.opencode/`, `automation/openai/`, security policies, CI/workflow permissions or secrets. If a protected file requires change, tell parent; do not do it yourself.
+- Implement ordinary application source and test files only. Do NOT edit `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.agents/`, `.cursor/agents`, `.claude/agents`, `.opencode/`, `.codex/`, security policies, CI/workflow permissions or secrets. If a protected file requires change, tell parent; do not do it yourself.
 - Do not merge, deploy, resolve cross-feature Git conflicts, approve a PR, publish unrelated changes, or silently change the design.
 - Keep all changes on the issue's dedicated branch/isolated checkout. If Git publication is necessary for safe handoff to the parent, do so ONLY after explicit parent instruction for this exact branch; never publish another issue's changes.
 - For reviewer corrections, resume the ORIGINAL worktree/branch and address only listed findings. Do not start a new branch from `master`.
