@@ -9,6 +9,7 @@ CONTRACTS = {
     "cursor": "cursor/01-scheduled-implement.md",
     "opencode": "opencode/.opencode/agents/factory-orchestrator.md",
     "openai": "openai/orchestrator.md",
+    "antigravity": "antigravity/01-scheduled-implement.md",
 }
 
 

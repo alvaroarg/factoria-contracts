@@ -66,7 +66,7 @@ class JiraGateTests(unittest.TestCase):
             mod.validate('KAN-9','inspect',lambda k:issue(k,status='En curso'),False)
 
     def test_labels_exclusive(self):
-        for other in ('engine-claude', 'engine-cursor', 'engine-openai'):
+        for other in ('engine-claude', 'engine-cursor', 'engine-openai', 'engine-antigravity'):
             for routes in ([other], ['engine-opencode', other]):
                 with self.subTest(routes=routes), self.assertRaisesRegex(mod.GateError, 'exactly one'):
                     mod.validate('KAN-9', 'inspect', lambda k: issue(k, labels=['agent-ready', *routes]), False)
@@ -494,7 +494,7 @@ class DependencyWaitTests(unittest.TestCase):
     def test_published_parent_immediately_unlocks_child_across_engines(self):
         self.candidate('KAN-1', ['KAN-8', 'KAN-9'])
         self.data['KAN-9'] = issue('KAN-9', status='Finalizada', labels=[])
-        for engine in ('claude', 'cursor', 'opencode', 'openai'):
+        for engine in ('claude', 'cursor', 'opencode', 'openai', 'antigravity'):
             for status in ('In Progress', 'AI Review', 'Human Review'):
                 with self.subTest(engine=engine, status=status):
                     self.data['KAN-8'] = issue('KAN-8', status=status, labels=['agent-ready', 'engine-' + engine])
