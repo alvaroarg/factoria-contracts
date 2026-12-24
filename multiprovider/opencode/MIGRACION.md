@@ -37,7 +37,7 @@ automation/opencode/postflight.py
 automation/opencode/pilot-prompt.md
 ```
 
-No reemplaces `AGENTS.md`, `.claude/agents/` ni `.cursor/agents/`.
+No reemplaces `AGENTS.md`, `.claude/agents/`, `.cursor/agents/` ni `.agents/agents/`.
 
 ## 4. Jira — no hay que cambiar ninguna story
 

@@ -23,6 +23,9 @@ product-repo/
   .cursor/agents/
     feature-builder.md              # v2 Cursor contract
     pr-reviewer.md                  # v2 Cursor contract
+  .agents/agents/
+    feature-builder.md              # v1 Antigravity contract
+    pr-reviewer.md                  # v1 Antigravity contract
   ... actual product code
 ```
 
@@ -30,7 +33,7 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 
 ## Install / activate in order
 
-1. **Jira router first.** Keep EXACTLY one label per Ready issue: `engine-claude`, `engine-cursor`, `engine-opencode`, or `engine-openai`, plus `agent-ready`, exact Repository and full approved spec. Each blocker must be Done or covered by a verified parent PR from any supported provider. See `jira/ROUTING.md`.
+1. **Jira router first.** Keep EXACTLY one label per Ready issue: `engine-claude`, `engine-cursor`, `engine-opencode`, `engine-openai`, or `engine-antigravity`, plus `agent-ready`, exact Repository and full approved spec. Each blocker must be Done or covered by a verified parent PR from any supported provider. See `jira/ROUTING.md`.
 2. **Protect Claude.** Ensure Claude Ready issues carry `engine-claude` and that your existing Claude Routine uses `claude/01-jira-three-parallel-STRICT-ROUTING.md`. Do not change proven Claude feature-builder/pr-reviewer files.
 3. **Commit only the two Cursor agent files** from `cursor/.cursor/agents/` into your product repo's `.cursor/agents/` and push. Leave `AGENTS.md` as-is.
 4. **Cursor account entitlement:** verify that your Cursor plan actually enables Cloud Agents and Automations. Current docs put these capabilities on Premium and above; Cursor Plus does not provide them. Do not assume Grokbot access implies an Automation subscription. Billing is based on cloud agent usage.
@@ -46,12 +49,13 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 - `contracts/PORTABLE-CONTRACT.md`: source-neutral policy; now supplemented for Cursor's single-automation review cycle.
 - `jira/ROUTING.md`: Jira tagging convention and query templates for all providers.
 - [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.2 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
+- `antigravity/`: Antigravity Scheduled Automation setup following the same architecture as Cursor v3/Claude: ONE daily Scheduled Automation (orchestrator prompt in `antigravity/01-scheduled-implement.md`, never committed as a repo orchestrator agent) backed by two committed custom subagents in `.agents/agents/{feature-builder,pr-reviewer}.md`, parallel orchestrator-created and verified git worktrees (`BATCH_LIMIT=3`), `invoke_subagent` / `send_message` resume on `CHANGES_REQUESTED`, and `antigravity/TEST-MATRIX.md`.
 - `opencode/`: OpenCode Go CLI/GitHub Actions setup. `opencode-factory.yml` selects up to 3 `engine-opencode` stories per run and executes them in parallel, daily at 00:00 Europe/Madrid in winter (`cron: '0 23 * * *'`; summer/CEST would be `'0 22 * * *'`).
 
 ## Explicit limitations, not hidden functionality
 
-- Isolation in Cursor v3 comes from git worktrees the orchestrator creates on the same VM, not from a platform sandbox: Cursor subagents share the parent's checkout by default. The builder contract requires absolute paths inside its worktree and the orchestrator checks the parent checkout stays clean; this is a behavioral requirement plus a verification, not an external hard lock. Parallel test runs share the VM (CPU, memory, ports).
-- The `readonly: true` reviewer frontmatter and task instructions reduce editing permissions, but should not be confused with a hard sandbox for external Jira/GitHub tools. Disable reviewer's write tools through account permissions where possible and audit the first run.
+- Isolation in Cursor v3 and Antigravity v1 comes from git worktrees the orchestrator creates on the same VM/host, not from a platform sandbox: builders run in orchestrator-created worktrees (`/tmp/<KEY>-wt`) using `Workspace: "inherit"` (Antigravity) / shared checkout default (Cursor). The builder contract requires absolute paths inside its worktree and the orchestrator checks the parent checkout stays clean; this is a behavioral requirement plus a verification, not an external hard lock. Parallel test runs share the VM/host (CPU, memory, ports).
+- The `readonly: true` Cursor reviewer frontmatter and Antigravity's omitted write tools (`edit_file`/`write_file`) reduce editing permissions, but `run_command` / shell access should not be confused with a hard sandbox for external Jira/GitHub tools. Disable reviewer's write tools through account permissions where possible and audit the first run.
 - Cursor Cloud Agents / Automations are metered; verify current plan's access. OpenCode Go itself does not provide a cloud scheduler; the factory workflow schedules the run (up to 3 issues) in GitHub Actions at 00:00 Europe/Madrid in winter (`cron: '0 23 * * *'` UTC; in summer/CEST that would be `'0 22 * * *'`).
 - This is not an automatic setup of live Jira/Cloud Agent/GitHub credentials. No PRs have been generated by this package alone. Do not claim success before a real run verifies it.
 - Comments received from the HUMAN after the scheduled run, GitHub merge -> Jira Done and daily main audit are future workflows (same as Claude).
@@ -65,3 +69,4 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 - Cursor Cloud Environment: https://cursor.com/docs/cloud-agent/setup
 - Cursor Jira: https://cursor.com/docs/integrations/jira
 - OpenCode GitHub Actions: https://opencode.ai/docs/github/
+- Antigravity Docs (Getting Started, Skills/Customizations, Sidecars/Automations, MCP): https://antigravity.google/docs/getting-started · https://antigravity.google/docs/skills · https://antigravity.google/docs/sidecars · https://antigravity.google/docs/mcp
