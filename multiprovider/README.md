@@ -45,7 +45,7 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 - `claude/01-jira-three-parallel-STRICT-ROUTING.md`: the full existing Claude prompt with multi-provider labels, strict Done gate and Opus 5.6 (`claude-opus-5-6`)-owned AGENTS.md edits. Builder is Sonnet 5.6 (`claude-sonnet-5-6`); the reviewer is Opus 5.6 (`claude-opus-5-6`).
 - `contracts/PORTABLE-CONTRACT.md`: source-neutral policy; now supplemented for Cursor's single-automation review cycle.
 - `jira/ROUTING.md`: Jira tagging convention and query templates for all providers.
-- [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.2 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
+- [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.3 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
 - `opencode/`: OpenCode Go CLI/GitHub Actions setup. `opencode-factory.yml` selects up to 3 `engine-opencode` stories per run and executes them in parallel, daily at 00:00 Europe/Madrid in winter (`cron: '0 23 * * *'`; summer/CEST would be `'0 22 * * *'`).
 
 ## Explicit limitations, not hidden functionality

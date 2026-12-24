@@ -1,6 +1,6 @@
 # OpenAI en Codex Cloud
 
-El contrato usa la cuenta de ChatGPT y un entorno publicado de Codex Cloud por repo de producto. Astra (`gpt-6.2-astra`) orquesta y hace cada revisión en una sesión independiente. Sol (`gpt-6.2-sol`) implementa y retoma sus propias correcciones. La etiqueta es `engine-openai` y el marcador de PR es `Factory Engine: openai`.
+El contrato usa la cuenta de ChatGPT y un entorno publicado de Codex Cloud por repo de producto. Astra (`gpt-6.3-astra`) orquesta y hace cada revisión en una sesión independiente. Sol (`gpt-6.2-sol`) implementa y retoma sus propias correcciones. La etiqueta es `engine-openai` y el marcador de PR es `Factory Engine: openai`.
 
 ## Preparar el repo y el entorno
 
@@ -13,12 +13,14 @@ El contrato usa la cuenta de ChatGPT y un entorno publicado de Codex Cloud por r
    | `multiprovider/openai/pr-reviewer.md` | `automation/openai/pr-reviewer.md` |
    | `multiprovider/contracts/PORTABLE-CONTRACT.md` | `automation/openai/portable-contract.md` |
 
+   Si el entorno carga [agentes personalizados](https://learn.chatgpt.com/docs/agent-configuration/subagents), copia también los dos TOML de `multiprovider/openai/.codex/agents/` a `.codex/agents/` del producto. Comprueba en `inspect` que `feature-builder` usa Sol 6.2 y `pr-reviewer` usa Astra 6.3. El reviewer recibe el diff y las pruebas del orquestador. Las restricciones del TOML reducen las herramientas disponibles, pero el modo de solo lectura sigue siendo parte del contrato.
+
 2. En Codex, abre **Work in → Cloud → Select environment → Create environment**, selecciona el producto, instala sus dependencias, comprueba que sus tests arrancan y publica el entorno. Habilita acceso a Jira (lectura de detalle y enlaces, transiciones y comentarios) y a GitHub (lectura de PR y diff, push a ramas de trabajo, creación y comentarios de Draft PR). Comprueba qué herramientas y permisos están disponibles **desde la tarea cloud**. [Entornos de Codex Cloud](https://learn.chatgpt.com/docs/environments/cloud-environments)
 3. Actualiza también el prompt de la Routine de Claude, el de la Automation de Cursor y el gate y el orquestador instalados de OpenCode antes de asignar la primera etiqueta nueva. Así todos descartan una story con dos motores y pueden reconocer una PR padre de OpenAI.
 
 ## Probar la delegación desde la nube
 
-Abre una tarea nueva en el entorno publicado y selecciona **GPT-6.2 Astra**. Sustituye `OWNER/REPO` y el proyecto en este prompt. Utiliza el mismo texto para las siguientes ejecuciones cambiando únicamente el modo y, para un piloto, añadiendo `ISSUE=PB-123` con una key real.
+Abre una tarea nueva en el entorno publicado y selecciona **GPT-6.3 Astra**. Sustituye `OWNER/REPO` y el proyecto en este prompt. Utiliza el mismo texto para las siguientes ejecuciones cambiando únicamente el modo y, para un piloto, añadiendo `ISSUE=PB-123` con una key real.
 
 ```text
 REPO=OWNER/REPO
@@ -29,7 +31,7 @@ Ejecuta la factoría en el entorno Codex Cloud de REPO.
 Obtén la base con git fetch origin master y lee el contrato de confianza con
 git show FETCH_HEAD:automation/openai/orchestrator.md. Sigue ese contrato y
 carga sus tres archivos auxiliares desde el mismo commit. Delega explícitamente
-el builder a gpt-6.2-sol y cada revisión a una sesión nueva de gpt-6.2-astra.
+el builder a gpt-6.2-sol y cada revisión a una sesión nueva de gpt-6.3-astra.
 ```
 
 La inspección debe devolver el repo, la evidencia de selección de los modelos, dos sesiones distintas, el SHA y la selección de Jira sin escrituras externas. En el primer `build` con una sola key, comprueba el Draft PR real, los tests, el veredicto sobre el HEAD publicado y la transición a CODE REVIEW en PB. Una story con `engine-openai` y otro motor debe quedarse en Tareas por hacer.

@@ -1,4 +1,4 @@
-# Independent PR reviewer · GPT-6.2 Astra
+# Independent PR reviewer · GPT-6.3 Astra
 
 Work in a fresh context for this invocation. In inspect mode read the base SHA from the supplied packet and return it as a probe result. A probe never returns a PR verdict.
 

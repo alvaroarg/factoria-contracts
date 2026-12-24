@@ -8,7 +8,7 @@
 
 Este repo guarda los **contratos, agentes y workflows** de la factoría. Lo que hay aquí se copia a cada repo de producto. Aquí no hay código de producto: un humano diseña y aprueba las stories en Jira, y los agentes las implementan, se revisan y dejan un **Draft PR** para revisión humana.
 
-> Estado: Claude v6.1 con routing estricto. Orquestador y reviewer: Opus 5.6 (`claude-opus-5-6`). Builder: Sonnet 5.6 (`claude-sonnet-5-6`). Cursor v3 (builders en paralelo en worktrees; si la Automation usa Claude, el modelo es `claude-opus-5-6` y los subagentes heredan) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.2 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
+> Estado: Claude v6.1 con routing estricto. Orquestador y reviewer: Opus 5.6 (`claude-opus-5-6`). Builder: Sonnet 5.6 (`claude-sonnet-5-6`). Cursor v3 (builders en paralelo en worktrees; si la Automation usa Claude, el modelo es `claude-opus-5-6` y los subagentes heredan) y OpenCode v3 (hasta 3 issues por run, en paralelo, Kimi K3.1 Pro + DeepSeek V4.1 Flash). El paquete de OpenAI para Codex Cloud usa GPT-6.3 Astra y GPT-6.2 Sol y está pendiente del piloto alojado. Los detalles de cada provider están en [`multiprovider/README.md`](multiprovider/README.md).
 
 ## Índice
 
@@ -57,9 +57,9 @@ Cada story se asigna a **un solo** provider con una etiqueta de Jira: `engine-cl
 | | **Claude** | **Cursor** | **OpenCode** | **OpenAI** |
 |---|---|---|---| --- |
 | Dónde corre | Claude Code Routine (nube) | Cursor Cloud Agent mediante **una** Automation programada | GitHub Actions (`ubuntu-latest`) | Codex Cloud, entorno publicado del repo |
-| Orquestador | Opus 5.6 (`claude-opus-5-6`, contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt). Si es Claude: `claude-opus-5-6` | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.2 Astra |
+| Orquestador | Opus 5.6 (`claude-opus-5-6`, contrato en la Routine) | Modelo elegido en la Automation (contrato pegado en su prompt). Si es Claude: `claude-opus-5-6` | **Kimi K3.1 Pro**: `opencode-go/kimi-k3.1-pro`, `steps: 40` | GPT-6.3 Astra |
 | Builder | Sonnet 5.6 (`claude-sonnet-5-6`, `.claude/agents/feature-builder.md`) | `.cursor/agents/feature-builder.md` (`model: inherit`) | **DeepSeek V4.1 Flash**: `opencode-go/deepseek-v4.1-flash`, **sin límite de pasos** (no tiene clave `steps`) | GPT-6.2 Sol |
-| Reviewer | Opus 5.6 (`claude-opus-5-6`), solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.2 Astra en una sesión nueva de solo lectura |
+| Reviewer | Opus 5.6 (`claude-opus-5-6`), solo lectura (`.claude/agents/pr-reviewer.md`) | `.cursor/agents/pr-reviewer.md` (`model: inherit`, `readonly: true`) | **Kimi K3.1 Pro**, `steps: 15`, comandos de solo lectura | GPT-6.3 Astra en una sesión nueva de solo lectura |
 | Stories por run | Hasta 3 por Rank, en paralelo (worktrees) | Hasta 3 por Rank (`BATCH_LIMIT=3`), builders en paralelo en worktrees `/tmp/<KEY>-wt` que crea el orquestador | **Hasta 3** por Rank, en paralelo (matriz de jobs, `max-parallel: 3`, `fail-fast: false`); la selección es sin LLM | Hasta 3 por Rank, un worktree verificado por story |
 | Disparo | Un único trigger *Schedule → Daily* en la UI de Claude Routines | Un único trigger *Schedule* diario en la Automation, escalonado respecto a Claude | `cron: '0 23 * * *'` (UTC), que son las 00:00 Europe/Madrid en invierno (CET), más `workflow_dispatch` manual | Una tarea cloud diaria por repo, sujeta a la prueba alojada |
 | Rondas de corrección | Máximo 3 | Máximo 3, cada una con un reviewer nuevo | Máximo 3 ciclos de corrección y máximo 3 re-revisiones después de la review inicial (4 reviews en total); solo retomando el mismo builder y la misma rama | Máximo 3 en la misma rama y PR |
