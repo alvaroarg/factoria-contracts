@@ -1,0 +1,4 @@
+{
+  "name": "jira-factory",
+  "description": "Non-interactive Jira MCP server (mcp-atlassian) for Antigravity factory automations using cloud environment credentials."
+}

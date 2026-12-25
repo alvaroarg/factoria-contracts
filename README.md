@@ -190,6 +190,7 @@ multiprovider/
   antigravity/
     .agents/agents/feature-builder.md
     .agents/agents/pr-reviewer.md
+    .agents/plugins/jira/{plugin.json,mcp_config.json} # MCP Jira no interactivo (uvx mcp-atlassian) para Cloud/Local
     01-scheduled-implement.md # contrato del orquestador (se pega en la Scheduled Automation)
     TEST-MATRIX.md
   opencode/                   # refleja la raíz de un repo de producto
@@ -290,11 +291,11 @@ Instala el contrato común y los tres prompts en el repo de producto, publica su
 ### 5. Antigravity (Scheduled Automation v1)
 
 1. **Entorno y plan:** comprueba que cuentas con acceso a **Antigravity Cloud Automations** (Remote Agents en Antigravity Web, disponible en Google AI Pro/Ultra o planes de Workspace habilitados) o a **Scheduled Automations locales** en la Antigravity App (requiere equipo encendido).
-2. Copia `multiprovider/antigravity/.agents/agents/feature-builder.md` y `pr-reviewer.md` a `.agents/agents/` del repo de producto. También puedes copiar `multiprovider/contracts/PORTABLE-CONTRACT.md` a `contracts/`. Haz commit y push a la rama por defecto. **No** instales un agente orquestador en el repo.
-3. Configura el entorno de Antigravity para **ese** repo con:
-   - Jira MCP con búsqueda, detalle completo, issue links, transiciones y comentarios.
-   - GitHub (git autenticado + `gh` CLI o GitHub MCP) con lectura de diffs, push de ramas y creación de Draft PR. Nunca le des permiso de merge ni de deploy.
-   - Tests ejecutables en el entorno (remoto o local).
+2. Copia `multiprovider/antigravity/.agents/agents/feature-builder.md` y `pr-reviewer.md` a `.agents/agents/` del repo de producto, y `multiprovider/antigravity/.agents/plugins/jira/{plugin.json,mcp_config.json}` a `.agents/plugins/jira/`. También puedes copiar `multiprovider/contracts/PORTABLE-CONTRACT.md` a `contracts/`. Haz commit y push a la rama por defecto. **No** instales un agente orquestador en el repo ni guardes secretos en `mcp_config.json`.
+3. Configura el entorno de Antigravity para **ese** repo (en **Cloud Automations / Remote Agents** mediante `/env-setup` o los ajustes del entorno cloud):
+   - **Jira (Cloud / desatendido):** añade las variables/secretos `JIRA_URL`, `JIRA_USERNAME`, `JIRA_API_TOKEN` (y opcionalmente `JIRA_PROJECTS_FILTER`) al entorno cloud y asegúrate en el setup script de que `uv` / `uvx` esté instalado para que arranque el plugin `.agents/plugins/jira/` (`mcp-atlassian`, filtrado a las 5 herramientas necesarias). En **local** (Antigravity App) también puedes usar el CLI `twg` autenticado si `twg doctor` está en verde.
+   - **GitHub:** git autenticado + `gh` CLI o GitHub MCP con lectura de diffs, push de ramas y creación de Draft PR. Nunca le des permiso de merge ni de deploy.
+   - **Tests:** ejecutables en el entorno (remoto o local).
 4. Crea **una** Scheduled Automation `Factory | Antigravity | <owner/repo> | daily` (en la pestaña *Automations* o con `/automation`):
    - Trigger *Schedule* una vez al día, escalonado respecto a los demás providers.
    - Conversación nueva en cada ejecución (`agentapi new-conversation` sin `--reuse-conversation` si es local; en Cloud Automations siempre arranca conversación nueva).

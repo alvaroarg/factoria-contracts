@@ -26,6 +26,9 @@ product-repo/
   .agents/agents/
     feature-builder.md              # v1 Antigravity contract
     pr-reviewer.md                  # v1 Antigravity contract
+  .agents/plugins/jira/
+    plugin.json                     # Jira MCP workspace plugin (mcp-atlassian)
+    mcp_config.json                 # inherits JIRA_URL/JIRA_USERNAME/JIRA_API_TOKEN from env
   ... actual product code
 ```
 
@@ -49,7 +52,7 @@ Cursor docs prioritize `.cursor/agents` over equivalent `.claude/agents` files, 
 - `contracts/PORTABLE-CONTRACT.md`: source-neutral policy; now supplemented for Cursor's single-automation review cycle.
 - `jira/ROUTING.md`: Jira tagging convention and query templates for all providers.
 - [`openai/`](openai/README.md): Codex Cloud setup and hosted pilot. GPT-6.2 Astra orchestrates and independently reviews each published head. GPT-6.2 Sol builds in a dedicated worktree.
-- `antigravity/`: Antigravity Scheduled Automation setup following the same architecture as Cursor v3/Claude: ONE daily Scheduled Automation (orchestrator prompt in `antigravity/01-scheduled-implement.md`, never committed as a repo orchestrator agent) backed by two committed custom subagents in `.agents/agents/{feature-builder,pr-reviewer}.md`, parallel orchestrator-created and verified git worktrees (`BATCH_LIMIT=3`), `invoke_subagent` / `send_message` resume on `CHANGES_REQUESTED`, and `antigravity/TEST-MATRIX.md`.
+- `antigravity/`: Antigravity Scheduled Automation setup following the same architecture as Cursor v3/Claude: ONE daily Scheduled Automation (orchestrator prompt in `antigravity/01-scheduled-implement.md`, never committed as a repo orchestrator agent) backed by two committed custom subagents in `.agents/agents/{feature-builder,pr-reviewer}.md`, a workspace Jira MCP plugin in `.agents/plugins/jira/` (`uvx mcp-atlassian` using cloud environment secrets; local runs may alternatively use `twg`), parallel orchestrator-created and verified git worktrees (`BATCH_LIMIT=3`), `invoke_subagent` / `send_message` resume on `CHANGES_REQUESTED`, and `antigravity/TEST-MATRIX.md`.
 - `opencode/`: OpenCode Go CLI/GitHub Actions setup. `opencode-factory.yml` selects up to 3 `engine-opencode` stories per run and executes them in parallel, daily at 00:00 Europe/Madrid in winter (`cron: '0 23 * * *'`; summer/CEST would be `'0 22 * * *'`).
 
 ## Explicit limitations, not hidden functionality
